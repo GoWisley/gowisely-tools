@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Governance Triage — Go Wisely</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --orange:     #ED7D31;
+    --ember:      #C45E18;
+    --charcoal:   #2B2B2B;
+    --slate:      #2E4D6B;
+    --steel:      #4F7FA0;
+    --sage:       #5C7A62;
+    --spring:     #F9F8F4;
+    --linen:      #F0EDE6;
+    --driftwood:  #57534E;
+    --border:     #E2DED8;
+    --radius:     8px;
+  }
+
+  html, body {
+    background: var(--spring);
+    color: var(--charcoal);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    font-size: 18px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 40px 24px 60px;
+  }
+
+  /* Header */
+  .header { margin-bottom: 36px; }
+  .eyebrow {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-family: Georgia, serif;
+    font-weight: 400;
+    font-size: 34px;
+    line-height: 1.25;
+    color: var(--charcoal);
+    margin-bottom: 12px;
+  }
+  .header p {
+    font-size: 18px;
+    color: var(--driftwood);
+    max-width: 540px;
+    line-height: 1.65;
+  }
+
+  /* Progress */
+  .progress-wrap { margin-bottom: 32px; }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    color: var(--driftwood);
+    margin-bottom: 8px;
+  }
+  .progress-track {
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--orange);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* Section label */
+  .section-label {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--steel);
+    margin: 32px 0 12px;
+  }
+  .section-label:first-of-type { margin-top: 0; }
+
+  /* Question card */
+  .q-card {
+    background: #fff;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  .q-card.answered { border-color: #C8C4BE; }
+  .q-text {
+    font-size: 18px;
+    color: var(--charcoal);
+    line-height: 1.55;
+    margin-bottom: 14px;
+  }
+  .q-options {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .q-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 300;
+    text-align: left;
+    padding: 9px 14px;
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    background: var(--spring);
+    color: var(--driftwood);
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .q-btn:hover {
+    background: var(--linen);
+    border-color: #C8C4BE;
+    color: var(--charcoal);
+  }
+  .q-btn.sel-neutral {
+    background: #EAF3DE;
+    border-color: #5C7A62;
+    color: #3B5040;
+    font-weight: 400;
+  }
+  .q-btn.sel-low {
+    background: #FEF3E8;
+    border-color: var(--orange);
+    color: var(--ember);
+    font-weight: 400;
+  }
+  .q-btn.sel-mid {
+    background: #FEF0E0;
+    border-color: #C45E18;
+    color: #9A3E0C;
+    font-weight: 400;
+  }
+  .q-btn.sel-high {
+    background: #FDEAE6;
+    border-color: #C0392B;
+    color: #8B2317;
+    font-weight: 400;
+  }
+
+  /* Results */
+  .results {
+    display: none;
+    margin-top: 40px;
+    animation: fadeUp 0.4s ease;
+  }
+  .results.show { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-card {
+    background: #fff;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .result-header {
+    padding: 24px 24px 20px;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .tier-pill {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }
+  .tier-low    { background: #EAF3DE; color: #3B5040; }
+  .tier-medium { background: #FEF0E0; color: #9A3E0C; }
+  .tier-high   { background: #FDEAE6; color: #8B2317; }
+
+  .result-title {
+    font-family: Georgia, serif;
+    font-weight: 400;
+    font-size: 26px;
+    line-height: 1.3;
+    color: var(--charcoal);
+    margin-bottom: 10px;
+  }
+  .result-desc {
+    font-size: 17px;
+    color: var(--driftwood);
+    line-height: 1.65;
+  }
+
+  .result-body { padding: 20px 24px; }
+
+  .result-section-title {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--steel);
+    margin-bottom: 12px;
+  }
+
+  .flag-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 16px;
+    color: var(--charcoal);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+  .flag-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .dot-red    { background: #C0392B; }
+  .dot-amber  { background: var(--orange); }
+  .dot-green  { background: var(--sage); }
+
+  .divider {
+    height: 0.5px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+
+  .action-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 16px;
+    color: var(--charcoal);
+    margin-bottom: 8px;
+    line-height: 1.55;
+  }
+  .action-num {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--orange);
+    min-width: 18px;
+    margin-top: 1px;
+  }
+
+  .legal-note {
+    font-size: 15px;
+    color: var(--driftwood);
+    background: var(--linen);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-top: 16px;
+    line-height: 1.55;
+    border-left: 2px solid var(--border);
+  }
+
+  /* CTA */
+  .cta-card {
+    background: var(--charcoal);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    margin-top: 12px;
+    text-align: center;
+  }
+  .cta-card p {
+    font-size: 16px;
+    color: #B0ADA8;
+    margin-bottom: 6px;
+  }
+  .cta-card strong {
+    display: block;
+    font-family: Georgia, serif;
+    font-weight: 400;
+    font-size: 24px;
+    color: #fff;
+    margin-bottom: 20px;
+    line-height: 1.3;
+  }
+  .cta-btn {
+    display: inline-block;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--charcoal);
+    background: var(--orange);
+    padding: 12px 28px;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: background 0.15s;
+    cursor: pointer;
+    border: none;
+  }
+  .cta-btn:hover { background: var(--ember); color: #fff; }
+
+  .reset-btn {
+    display: block;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 300;
+    color: var(--driftwood);
+    background: none;
+    border: none;
+    cursor: pointer;
+    margin: 20px auto 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .reset-btn:hover { color: var(--charcoal); }
+
+  .signoff {
+    font-size: 15px;
+    color: var(--driftwood);
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 0.5px solid var(--border);
+    font-style: italic;
+  }
+
+  .disclaimer {
+    background: var(--slate);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .disclaimer-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: #8FAFC8;
+  }
+  .disclaimer p {
+    font-size: 15px;
+    color: #B8CCDA;
+    line-height: 1.6;
+    margin: 0;
+  }
+  .disclaimer p strong {
+    color: #D8E6EF;
+    font-weight: 500;
+  }
+  .disclaimer-top { margin-bottom: 28px; }
+  .disclaimer-bottom { margin-top: 32px; }
+
+  @media (max-width: 480px) {
+    .wrap { padding: 28px 16px 48px; }
+    .header h1 { font-size: 26px; }
+    .result-title { font-size: 23px; }
+    .cta-card { padding: 22px 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="eyebrow">Go Wisely — AI Governance Triage</div>
+    <h1>Is your business ready for the AI regulation deadline?</h1>
+    <p>The EU AI Act is already in force. From August 2026, it creates real obligations for UK businesses using AI — regardless of Brexit. This diagnostic takes 3 minutes and tells you where you stand.</p>
+  </div>
+
+  <div class="disclaimer disclaimer-top">
+    <span class="disclaimer-icon">&#9432;</span>
+    <p><strong>For awareness only.</strong> This diagnostic is a general readiness indicator — not legal or compliance advice. Results reflect the information you provide and should not be relied upon as a definitive assessment of your regulatory obligations. For specific advice, speak to a qualified legal adviser.</p>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-meta">
+      <span id="progress-label">0 of 9 questions answered</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+
+  <div id="questions-container"></div>
+  <div class="results" id="results"></div>
+
+  <div class="disclaimer disclaimer-bottom">
+    <span class="disclaimer-icon">&#9432;</span>
+    <p><strong>Not legal advice.</strong> Go Wisely is an AI advisory and coaching business, not a law firm. This tool identifies governance gaps and helps you understand the regulatory landscape — it does not constitute legal or compliance advice, and should not be used as the basis for legal decisions. Items flagged as requiring legal input should be referred to a qualified solicitor.</p>
+  </div>
+
+  <p class="signoff">Go wisely.</p>
+</div>
+
+<script>
+const questions = [
+  {
+    section: "What you have",
+    items: [
+      {
+        id: "q1",
+        text: "Does your business use any AI tools — including things like Copilot, ChatGPT, automated emails, CV screening, or AI chatbots?",
+        options: [
+          { label: "No, not that we're aware of", score: 0 },
+          { label: "A few tools, used informally", score: 1 },
+          { label: "Yes — several, used regularly", score: 2 },
+          { label: "Yes — embedded in key business processes", score: 3 }
+        ]
+      },
+      {
+        id: "q2",
+        text: "Has anyone mapped which AI tools are actually in use across the business?",
+        options: [
+          { label: "Yes — we have a clear list", score: 0 },
+          { label: "Roughly, but not formally", score: 1 },
+          { label: "No — people use what they like", score: 2 },
+          { label: "No idea", score: 2 }
+        ]
+      }
+    ]
+  },
+  {
+    section: "EU exposure",
+    items: [
+      {
+        id: "q3",
+        text: "Does your business serve customers, suppliers, or staff based in the EU?",
+        options: [
+          { label: "No EU exposure at all", score: 0 },
+          { label: "Occasionally — some EU customers", score: 1 },
+          { label: "Yes — regularly", score: 2 },
+          { label: "The EU is a significant market for us", score: 3 }
+        ]
+      },
+      {
+        id: "q4",
+        text: "Does any AI tool you use influence decisions about people — recruitment, performance management, or access to services?",
+        options: [
+          { label: "No", score: 0 },
+          { label: "Possibly — we're not sure", score: 2 },
+          { label: "Yes — HR or recruitment tools", score: 3 },
+          { label: "Yes — customer decisions too", score: 4 }
+        ]
+      }
+    ]
+  },
+  {
+    section: "Governance and oversight",
+    items: [
+      {
+        id: "q5",
+        text: "Is there a named person responsible for how AI is used in your business?",
+        options: [
+          { label: "Yes — there's clear ownership", score: 0 },
+          { label: "Sort of — it sits with IT or ops", score: 1 },
+          { label: "No — nobody owns it", score: 2 }
+        ]
+      },
+      {
+        id: "q6",
+        text: "Do staff have any guidance on what they can and can't use AI for?",
+        options: [
+          { label: "Yes — we have a written policy", score: 0 },
+          { label: "Informal norms only", score: 1 },
+          { label: "No guidance at all", score: 2 }
+        ]
+      },
+      {
+        id: "q7",
+        text: "Have you reviewed supplier contracts to check whether AI is embedded in tools you're paying for?",
+        options: [
+          { label: "Yes — contracts reviewed", score: 0 },
+          { label: "Some, but not all", score: 1 },
+          { label: "No — we haven't looked", score: 2 }
+        ]
+      }
+    ]
+  },
+  {
+    section: "Data and trust",
+    items: [
+      {
+        id: "q8",
+        text: "Do staff know what happens to business data when they use AI tools like ChatGPT or Copilot?",
+        options: [
+          { label: "Yes — clear guidance and controls are in place", score: 0 },
+          { label: "Some staff know, others don't", score: 1 },
+          { label: "No — it hasn't been discussed", score: 2 }
+        ]
+      },
+      {
+        id: "q9",
+        text: "How confident is your leadership team that AI is being used appropriately across the business?",
+        options: [
+          { label: "Very confident", score: 0 },
+          { label: "Reasonably confident", score: 1 },
+          { label: "Not sure", score: 2 },
+          { label: "We have concerns", score: 3 }
+        ]
+      }
+    ]
+  }
+];
+
+let answers = {};
+const totalQs = questions.reduce((n, s) => n + s.items.length, 0);
+
+function getSelClass(score) {
+  if (score === 0) return 'sel-neutral';
+  if (score === 1) return 'sel-low';
+  if (score <= 2) return 'sel-mid';
+  return 'sel-high';
+}
+
+function updateProgress() {
+  const answered = Object.keys(answers).length;
+  const pct = Math.round((answered / totalQs) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-label').textContent = answered + ' of ' + totalQs + ' questions answered';
+}
+
+function selectAnswer(qid, score, btnEl) {
+  answers[qid] = score;
+  const card = btnEl.closest('.q-card');
+  card.classList.add('answered');
+  card.querySelectorAll('.q-btn').forEach(b => {
+    b.classList.remove('sel-neutral','sel-low','sel-mid','sel-high');
+  });
+  btnEl.classList.add(getSelClass(score));
+  updateProgress();
+  if (Object.keys(answers).length === totalQs) {
+    setTimeout(showResults, 300);
+  }
+}
+
+function getScore() {
+  return Object.values(answers).reduce((s, v) => s + v, 0);
+}
+
+function getFlags() {
+  const flags = [];
+  const q3 = answers.q3 || 0;
+  const q4 = answers.q4 || 0;
+  const q2 = answers.q2 || 0;
+  const q5 = answers.q5 || 0;
+  const q6 = answers.q6 || 0;
+  const q8 = answers.q8 || 0;
+
+  if (q3 >= 2 && q4 >= 2) flags.push({ level: 'red', text: 'EU AI Act likely applies — high-risk AI obligations in scope from August 2026' });
+  else if (q3 >= 1) flags.push({ level: 'amber', text: 'Some EU exposure — worth checking whether the EU AI Act applies to your operations' });
+
+  if (q4 >= 3) flags.push({ level: 'red', text: 'HR or recruitment AI in use — this is a high-risk category under the EU AI Act' });
+
+  if (q2 >= 2) flags.push({ level: 'amber', text: 'No AI inventory exists — this is the essential first step before any governance work' });
+
+  if (q5 >= 2) flags.push({ level: 'amber', text: 'No named owner for AI use — creates accountability gaps if something goes wrong' });
+
+  if (q6 >= 2) flags.push({ level: 'amber', text: 'No staff guidance on AI — people are making their own decisions without a framework' });
+
+  if (q8 >= 2) flags.push({ level: 'amber', text: 'Data handling with AI tools is unclear — potential GDPR exposure' });
+
+  if (flags.length === 0) flags.push({ level: 'green', text: 'No immediate red flags — focus is on building good habits before they become requirements' });
+
+  return flags;
+}
+
+function getTier(score) {
+  if (score <= 5)  return { label: 'Low exposure',      cls: 'tier-low' };
+  if (score <= 11) return { label: 'Moderate exposure', cls: 'tier-medium' };
+  return              { label: 'Higher exposure',     cls: 'tier-high' };
+}
+
+function getSummary(score) {
+  if (score <= 5) return {
+    title: 'Good foundations — a few habits to build',
+    desc: 'Your business has relatively low AI governance risk right now. The EU AI Act is unlikely to create significant obligations for you. The priority is putting basic structures in place — an AI inventory, simple staff guidance, and clear ownership — before they become necessary rather than sensible.',
+    actions: [
+      { text: 'Create a simple AI tool inventory — a one-page list of what you use and what for', legal: false },
+      { text: 'Assign one person to own AI governance — this doesn\'t need to be a new role', legal: false },
+      { text: 'Check your main supplier agreements for embedded AI features', legal: true },
+      { text: 'Brief your leadership team on the direction of UK and EU AI regulation', legal: false }
+    ]
+  };
+  if (score <= 11) return {
+    title: 'Moderate gaps — worth addressing before August 2026',
+    desc: 'There are meaningful gaps in governance and possibly some EU AI Act exposure. Nothing representing immediate legal risk, but the August 2026 deadline for high-risk AI obligations is approaching. Getting clarity now is significantly cheaper than scrambling later.',
+    actions: [
+      { text: 'Map all AI tools in use — including what\'s embedded in software you\'re already paying for', legal: false },
+      { text: 'Classify each tool\'s risk level against EU AI Act categories', legal: false },
+      { text: 'Review supplier contracts for AI disclosure and compliance obligations', legal: true },
+      { text: 'Draft a basic internal AI policy — one page, plain English, covering approved uses and data handling', legal: false },
+      { text: 'Assign named ownership and brief the leadership team', legal: false }
+    ]
+  };
+  return {
+    title: 'Significant exposure — a structured response is needed',
+    desc: 'Your business has meaningful AI governance gaps and likely has real obligations under the EU AI Act — particularly if any tools influence employment, customer access, or financial decisions. A structured approach is needed before August 2026. Both operational clarity and legal review will be required.',
+    actions: [
+      { text: 'Conduct a full AI inventory as an immediate priority', legal: false },
+      { text: 'Get legal review of EU AI Act applicability — especially for any HR or recruitment tools', legal: true },
+      { text: 'Review all supplier agreements for AI compliance provisions', legal: true },
+      { text: 'Establish named AI governance ownership at leadership level', legal: false },
+      { text: 'Draft an internal AI policy covering approved uses, data handling, and decision-making limits', legal: false },
+      { text: 'Build a compliance roadmap with clear milestones before August 2026', legal: false }
+    ]
+  };
+}
+
+function showResults() {
+  const score = getScore();
+  const tier = getTier(score);
+  const summary = getSummary(score);
+  const flags = getFlags();
+
+  const flagsHTML = flags.map(f => `
+    <div class="flag-item">
+      <div class="flag-dot dot-${f.level}"></div>
+      <span>${f.text}</span>
+    </div>`).join('');
+
+  const actionsHTML = summary.actions.map((a, i) => `
+    <div class="action-item">
+      <span class="action-num">${i + 1}.</span>
+      <span>${a.text}${a.legal ? ' <em style="color:#57534E;font-size:15px">(may need legal input)</em>' : ''}</span>
+    </div>`).join('');
+
+  const resultsEl = document.getElementById('results');
+  resultsEl.innerHTML = `
+    <div class="result-card">
+      <div class="result-header">
+        <div class="tier-pill ${tier.cls}">${tier.label}</div>
+        <div class="result-title">${summary.title}</div>
+        <div class="result-desc">${summary.desc}</div>
+      </div>
+      <div class="result-body">
+        <div class="result-section-title">What we found</div>
+        ${flagsHTML}
+        <div class="divider"></div>
+        <div class="result-section-title">Suggested next steps</div>
+        ${actionsHTML}
+        <div class="legal-note">Items marked "may need legal input" involve contract review or regulatory classification. Go Wisely handles the operational and governance work — we'll point you to the right specialists for anything legal.</div>
+      </div>
+    </div>
+
+    <div class="cta-card">
+      <p>Want to work through this properly?</p>
+      <strong>Book a free Discovery Session with Nathan.</strong>
+      <a class="cta-btn" href="https://calendly.com/nathan-gowisely/30min" target="_blank">Book your free session</a>
+    </div>
+
+    <button class="reset-btn" onclick="resetTriage()">Start again</button>
+  `;
+
+  resultsEl.classList.add('show');
+  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetTriage() {
+  answers = {};
+  updateProgress();
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('results').innerHTML = '';
+  document.querySelectorAll('.q-card').forEach(c => c.classList.remove('answered'));
+  document.querySelectorAll('.q-btn').forEach(b => {
+    b.classList.remove('sel-neutral','sel-low','sel-mid','sel-high');
+  });
+  window.scrollTo({ behavior: 'smooth', top: 0 });
+}
+
+function render() {
+  const container = document.getElementById('questions-container');
+  questions.forEach(section => {
+    const label = document.createElement('div');
+    label.className = 'section-label';
+    label.textContent = section.section;
+    container.appendChild(label);
+
+    section.items.forEach(q => {
+      const card = document.createElement('div');
+      card.className = 'q-card';
+      const optsHTML = q.options.map(opt =>
+        `<button class="q-btn" onclick="selectAnswer('${q.id}', ${opt.score}, this)">${opt.label}</button>`
+      ).join('');
+      card.innerHTML = `<div class="q-text">${q.text}</div><div class="q-options">${optsHTML}</div>`;
+      container.appendChild(card);
+    });
+  });
+}
+
+render();
+updateProgress();
+
+// Post height to parent so Carrd iframe can resize if needed
+function notifyHeight() {
+  var h = document.body.scrollHeight;
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'resize', height: h }, '*');
+  }
+}
+// Notify on load and after results render
+notifyHeight();
+var _origShow = showResults;
+showResults = function() { _origShow(); setTimeout(notifyHeight, 400); };
+var _origReset = resetTriage;
+resetTriage = function() { _origReset(); setTimeout(notifyHeight, 100); };
+
+</script>
+</body>
+</html>
